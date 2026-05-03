@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRACKET — 8 ÉQUIPES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080808;
+  --bg-elev: #111111;
+  --bg-card: #161616;
+  --accent: #E05A3A;
+  --accent-glow: rgba(224, 90, 58, 0.4);
+  --accent-dim: rgba(224, 90, 58, 0.15);
+  --text: #FFFFFF;
+  --text-dim: #888888;
+  --text-faint: #444444;
+  --line: #222222;
+  --win: #4ADE80;
+  --lose: #ef4444;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  min-height: 100vh;
+  overflow-x: auto;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(224, 90, 58, 0.18), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(224, 90, 58, 0.08), transparent 60%);
+  padding: 32px 40px 60px;
+}
+
+/* ========== HEADER ========== */
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 48px;
+  position: relative;
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: -1px;
+  width: 120px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.title-block { display: flex; align-items: baseline; gap: 18px; }
+
+.bracket-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  font-weight: 700;
+}
+
+.title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 64px;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.title .accent { color: var(--accent); }
+
+.subtitle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+.saved-indicator {
+  display: inline-block;
+  margin-left: 14px;
+  color: var(--text-faint);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  opacity: 0;
+  transition: opacity 0.4s ease, color 0.4s ease;
+}
+
+.saved-indicator.flash {
+  opacity: 1;
+  color: var(--win);
+  animation: fade-saved 1.6s ease forwards;
+}
+
+@keyframes fade-saved {
+  0%   { opacity: 1; color: var(--win); }
+  60%  { opacity: 1; color: var(--win); }
+  100% { opacity: 0.4; color: var(--text-faint); }
+}
+
+.actions { display: flex; gap: 12px; }
+
+.btn {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.btn.primary:hover {
+  background: #ff6b47;
+  color: var(--bg);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+/* ========== BRACKET LAYOUT ========== */
+.bracket {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 60px;
+  min-width: 1200px;
+  position: relative;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 24px;
+}
+
+.round-header {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--line);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.round-format {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Spacing per round (vertical alignment) */
+.round[data-round="qf"] .matches { gap: 28px; }
+.round[data-round="sf"] .matches { gap: 180px; padding-top: 60px; }
+.round[data-round="f"]  .matches { gap: 0; padding-top: 240px; }
+.round[data-round="champ"] .matches { gap: 0; padding-top: 280px; }
+
+.matches { display: flex; flex-direction: column; }
+
+/* ========== MATCH CARD ========== */
+.match {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.match.active {
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 0 1px var(--accent-dim), 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.match.completed {
+  border-color: rgba(74, 222, 128, 0.2);
+}
+
+.match-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(0,0,0,0.3);
+}
+
+.match-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--text-faint);
+  letter-spacing: 0.2em;
+}
+
+.match-format {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+
+.team-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.team-row:last-child { border-bottom: none; }
+
+.team-row.winner {
+  background: linear-gradient(90deg, var(--accent-dim) 0%, transparent 80%);
+}
+
+.team-row.winner::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.team-row.loser { opacity: 0.45; }
+
+.team-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  outline: none;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.team-name:focus { color: var(--accent); }
+
+.team-name.placeholder { color: var(--text-faint); font-style: normal; }
+
+.score-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.score-btn {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.score-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.score-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+.score-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 22px;
+  min-width: 28px;
+  text-align: center;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.team-row.winner .score-display { color: var(--accent); }
+
+/* ========== CONNECTORS (SVG) ========== */
+.connectors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.connector-line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  transition: stroke 0.3s ease;
+}
+
+.connector-line.completed {
+  stroke: var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent-glow));
+}
+
+/* ========== CHAMPION CARD ========== */
+.champion-card {
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-elev) 100%);
+  border: 1px solid var(--accent-dim);
+  padding: 24px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.champion-card.crowned {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 60px var(--accent-glow);
+  animation: pulse-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 1px var(--accent), 0 0 40px var(--accent-glow); }
+  50%      { box-shadow: 0 0 0 1px var(--accent), 0 0 80px var(--accent-glow); }
+}
+
+.champion-card::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: conic-gradient(from 0deg, transparent, var(--accent-dim), transparent 30%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  animation: rotate 8s linear infinite;
+}
+
+.champion-card.crowned::before { opacity: 1; }
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.champion-card > * { position: relative; z-index: 1; }
+
+.crown-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+  filter: grayscale(1);
+  opacity: 0.3;
+  transition: all 0.4s ease;
+}
+
+.champion-card.crowned .crown-icon {
+  filter: grayscale(0);
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.champion-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.champion-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 28px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--text-faint);
+  word-break: break-word;
+}
+
+.champion-card.crowned .champion-name {
+  color: var(--accent);
+  text-shadow: 0 0 20px var(--accent-glow);
+}
+
+/* ========== STATS BAR ========== */
+.stats-bar {
+  display: flex;
+  gap: 32px;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+}
+
+.stat strong {
+  color: var(--accent);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar { height: 10px; width: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-elev); }
+::-webkit-scrollbar-thumb { background: var(--line); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1100px) {
+  body { padding: 20px; }
+  .title { font-size: 44px; }
+  .bracket { gap: 40px; min-width: 1000px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="title-block">
+    <div>
+      <div class="bracket-num">// SAVIGNY CUPS / BRACKET 08</div>
+      <h1 class="title">SINGLE <span class="accent">ELIMINATION</span></h1>
+      <div class="subtitle">8 Teams · QF/SF in BO3 · Final in BO5 <span id="savedIndicator" class="saved-indicator">● Saved</span></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="resetBtn">Reset</button>
+    <button class="btn primary" id="randomBtn">Demo Names</button>
+  </div>
+</header>
+
+<div class="bracket" id="bracket">
+  <svg class="connectors" id="connectors"></svg>
+
+  <!-- QUARTER-FINALS -->
+  <div class="round" data-round="qf">
+    <div class="round-header">
+      <span>Quarts</span>
+      <span class="round-format">BO3</span>
+    </div>
+    <div class="matches" id="qf-matches"></div>
+  </div>
+
+  <!-- SEMI-FINALS -->
+  <div class="round" data-round="sf">
+    <div class="round-header">
+      <span>Demi-finales</span>
+      <span class="round-format">BO5</span>
+    </div>
+    <div class="matches" id="sf-matches"></div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="round" data-round="f">
+    <div class="round-header">
+      <span>Finale</span>
+      <span class="round-format">BO5</span>
+    </div>
+    <div class="matches" id="f-matches"></div>
+  </div>
+
+  <!-- CHAMPION -->
+  <div class="round" data-round="champ">
+    <div class="round-header">
+      <span>Champion</span>
+      <span class="round-format">★</span>
+    </div>
+    <div class="matches" id="champ-matches"></div>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><strong id="statMatches">0/7</strong>matches joués</div>
+  <div class="stat"><strong id="statMaps">0</strong>maps jouées</div>
+  <div class="stat"><strong id="statProgress">0%</strong>progression</div>
+</div>
+
+<script>
+// ============ STATE ============
+const STORAGE_KEY = 'bracket8_state_v1';
+
+const defaultState = () => ({
+  matches: {
+    // Quarter-finals (BO3 -> first to 2)
+    qf1: { id: 'QF1', format: 3, t1: '', t2: '', s1: 0, s2: 0, next: 'sf1', slot: 't1' },
+    qf2: { id: 'QF2', format: 3, t1: '', t2: '', s1: 0, s2: 0, next: 'sf1', slot: 't2' },
+    qf3: { id: 'QF3', format: 3, t1: '', t2: '', s1: 0, s2: 0, next: 'sf2', slot: 't1' },
+    qf4: { id: 'QF4', format: 3, t1: '', t2: '', s1: 0, s2: 0, next: 'sf2', slot: 't2' },
+    // Semi-finals (BO5 -> first to 3)
+    sf1: { id: 'SF1', format: 5, t1: '', t2: '', s1: 0, s2: 0, next: 'f1',  slot: 't1' },
+    sf2: { id: 'SF2', format: 5, t1: '', t2: '', s1: 0, s2: 0, next: 'f1',  slot: 't2' },
+    // Final (BO5 -> first to 3)
+    f1:  { id: 'GF',  format: 5, t1: '', t2: '', s1: 0, s2: 0, next: null,  slot: null }
+  },
+  defaults: {
+    qf1: ['Seed 1', 'Seed 8'],
+    qf2: ['Seed 4', 'Seed 5'],
+    qf3: ['Seed 3', 'Seed 6'],
+    qf4: ['Seed 2', 'Seed 7']
+  }
+});
+
+// Load from localStorage if available, otherwise default
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    // Sanity check: ensure structure matches
+    const fresh = defaultState();
+    if (!parsed.matches || !parsed.matches.qf1 || !parsed.matches.f1) return fresh;
+    // Merge to keep any new structural fields from defaultState
+    Object.keys(fresh.matches).forEach(k => {
+      if (parsed.matches[k]) {
+        // Preserve dynamic fields (t1, t2, s1, s2) from saved state
+        fresh.matches[k].t1 = parsed.matches[k].t1 || '';
+        fresh.matches[k].t2 = parsed.matches[k].t2 || '';
+        fresh.matches[k].s1 = parsed.matches[k].s1 || 0;
+        fresh.matches[k].s2 = parsed.matches[k].s2 || 0;
+      }
+    });
+    return fresh;
+  } catch (e) {
+    console.warn('localStorage load failed, using default state:', e);
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try {
+    // Only persist the dynamic parts (team names + scores), not the static config
+    const toSave = { matches: {} };
+    Object.keys(state.matches).forEach(k => {
+      const m = state.matches[k];
+      toSave.matches[k] = { t1: m.t1, t2: m.t2, s1: m.s1, s2: m.s2 };
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    flashSavedIndicator();
+  } catch (e) {
+    console.warn('localStorage save failed:', e);
+  }
+}
+
+function flashSavedIndicator() {
+  const el = document.getElementById('savedIndicator');
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth; // force reflow to restart animation
+  el.classList.add('flash');
+}
+
+const state = loadState();
+
+const winsNeeded = (format) => Math.ceil(format / 2); // BO3->2, BO5->3
+
+// ============ RENDER ============
+function renderMatch(key) {
+  const m = state.matches[key];
+  const wn = winsNeeded(m.format);
+  const completed = m.s1 === wn || m.s2 === wn;
+  const t1Win = m.s1 === wn;
+  const t2Win = m.s2 === wn;
+
+  const t1Display = m.t1 || (state.defaults[key]?.[0] || 'À déterminer');
+  const t2Display = m.t2 || (state.defaults[key]?.[1] || 'À déterminer');
+  const t1IsPlaceholder = !m.t1;
+  const t2IsPlaceholder = !m.t2;
+
+  const canScore = m.t1 && m.t2; // require both team names
+
+  return `
+    <div class="match ${completed ? 'completed' : (canScore ? 'active' : '')}" data-match="${key}">
+      <div class="match-header">
+        <span class="match-id">${m.id}</span>
+        <span class="match-format">BO${m.format}</span>
+      </div>
+      <div class="team-row ${t1Win ? 'winner' : ''} ${t2Win ? 'loser' : ''}">
+        <input class="team-name ${t1IsPlaceholder ? 'placeholder' : ''}"
+               value="${escapeHtml(t1Display)}"
+               data-match="${key}" data-slot="t1"
+               ${completed ? 'readonly' : ''}>
+        <div class="score-controls">
+          <button class="score-btn" data-match="${key}" data-slot="s1" data-action="dec"
+                  ${m.s1 === 0 ? 'disabled' : ''}>−</button>
+          <span class="score-display">${m.s1}</span>
+          <button class="score-btn" data-match="${key}" data-slot="s1" data-action="inc"
+                  ${(!canScore || completed || m.s1 >= wn) ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+      <div class="team-row ${t2Win ? 'winner' : ''} ${t1Win ? 'loser' : ''}">
+        <input class="team-name ${t2IsPlaceholder ? 'placeholder' : ''}"
+               value="${escapeHtml(t2Display)}"
+               data-match="${key}" data-slot="t2"
+               ${completed ? 'readonly' : ''}>
+        <div class="score-controls">
+          <button class="score-btn" data-match="${key}" data-slot="s2" data-action="dec"
+                  ${m.s2 === 0 ? 'disabled' : ''}>−</button>
+          <span class="score-display">${m.s2}</span>
+          <button class="score-btn" data-match="${key}" data-slot="s2" data-action="inc"
+                  ${(!canScore || completed || m.s2 >= wn) ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+function render() {
+  document.getElementById('qf-matches').innerHTML =
+    ['qf1','qf2','qf3','qf4'].map(renderMatch).join('');
+  document.getElementById('sf-matches').innerHTML =
+    ['sf1','sf2'].map(renderMatch).join('');
+  document.getElementById('f-matches').innerHTML = renderMatch('f1');
+
+  // Champion card
+  const f = state.matches.f1;
+  const wn = winsNeeded(f.format);
+  let champion = '';
+  let crowned = false;
+  if (f.s1 === wn) { champion = f.t1; crowned = true; }
+  else if (f.s2 === wn) { champion = f.t2; crowned = true; }
+
+  document.getElementById('champ-matches').innerHTML = `
+    <div class="champion-card ${crowned ? 'crowned' : ''}">
+      <div class="crown-icon">${crowned ? '👑' : '○'}</div>
+      <div class="champion-label">CHAMPION</div>
+      <div class="champion-name">${champion ? escapeHtml(champion) : 'TBD'}</div>
+    </div>
+  `;
+
+  attachEvents();
+  renderConnectors();
+  updateStats();
+}
+
+// ============ EVENTS ============
+function attachEvents() {
+  // Score buttons
+  document.querySelectorAll('.score-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.match;
+      const slot = btn.dataset.slot; // s1 or s2
+      const action = btn.dataset.action;
+      const m = state.matches[key];
+      const wn = winsNeeded(m.format);
+
+      if (action === 'inc' && m[slot] < wn) m[slot]++;
+      if (action === 'dec' && m[slot] > 0) m[slot]--;
+
+      // Check completion -> propagate winner
+      const winner = (m.s1 === wn) ? m.t1 : (m.s2 === wn ? m.t2 : null);
+      if (winner && m.next) {
+        state.matches[m.next][m.slot] = winner;
+      } else if (m.next) {
+        // If reduced below win threshold, clear downstream slot AND its scores
+        const next = state.matches[m.next];
+        if (next[m.slot]) {
+          next[m.slot] = '';
+          next.s1 = 0;
+          next.s2 = 0;
+          // Cascade further if this had propagated
+          if (next.next) {
+            const nn = state.matches[next.next];
+            if (nn[next.slot]) {
+              nn[next.slot] = '';
+              nn.s1 = 0;
+              nn.s2 = 0;
+            }
+          }
+        }
+      }
+
+      render();
+      saveState();
+    });
+  });
+  document.querySelectorAll('.team-name').forEach(input => {
+    input.addEventListener('focus', () => {
+      const key = input.dataset.match;
+      const slot = input.dataset.slot;
+      const m = state.matches[key];
+      // If currently placeholder, clear on focus (only for QF round which is editable from start)
+      if (!m[slot] && key.startsWith('qf')) input.value = '';
+      input.classList.remove('placeholder');
+    });
+
+    input.addEventListener('blur', () => {
+      const key = input.dataset.match;
+      const slot = input.dataset.slot;
+      const val = input.value.trim();
+      state.matches[key][slot] = val;
+
+      // If team name cleared, reset match scores
+      if (!val) {
+        state.matches[key].s1 = 0;
+        state.matches[key].s2 = 0;
+      }
+      render();
+      saveState();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') input.blur();
+    });
+  });
+}
+
+// ============ CONNECTORS ============
+function renderConnectors() {
+  const svg = document.getElementById('connectors');
+  const bracket = document.getElementById('bracket');
+  const rect = bracket.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+  svg.setAttribute('width', rect.width);
+  svg.setAttribute('height', rect.height);
+
+  const pairs = [
+    { from: 'qf1', to: 'sf1' },
+    { from: 'qf2', to: 'sf1' },
+    { from: 'qf3', to: 'sf2' },
+    { from: 'qf4', to: 'sf2' },
+    { from: 'sf1', to: 'f1' },
+    { from: 'sf2', to: 'f1' },
+    { from: 'f1',  to: 'champ' }
+  ];
+
+  let paths = '';
+  pairs.forEach(p => {
+    const fromEl = document.querySelector(`[data-match="${p.from}"]`);
+    let toEl;
+    if (p.to === 'champ') {
+      toEl = document.querySelector('.champion-card');
+    } else {
+      toEl = document.querySelector(`[data-match="${p.to}"]`);
+    }
+    if (!fromEl || !toEl) return;
+
+    const fr = fromEl.getBoundingClientRect();
+    const tr = toEl.getBoundingClientRect();
+
+    const x1 = fr.right - rect.left;
+    const y1 = fr.top + fr.height / 2 - rect.top;
+    const x2 = tr.left - rect.left;
+    const y2 = tr.top + tr.height / 2 - rect.top;
+    const midX = x1 + (x2 - x1) / 2;
+
+    // Determine if completed (winner exists)
+    const m = state.matches[p.from];
+    const wn = winsNeeded(m.format);
+    const isComplete = m.s1 === wn || m.s2 === wn;
+    const cls = isComplete ? 'connector-line completed' : 'connector-line';
+
+    paths += `<path class="${cls}" d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}" />`;
+  });
+
+  svg.innerHTML = paths;
+}
+
+// ============ STATS ============
+function updateStats() {
+  const all = Object.values(state.matches);
+  let played = 0, maps = 0;
+  all.forEach(m => {
+    const wn = winsNeeded(m.format);
+    if (m.s1 === wn || m.s2 === wn) played++;
+    maps += m.s1 + m.s2;
+  });
+  document.getElementById('statMatches').textContent = `${played}/7 `;
+  document.getElementById('statMaps').textContent = maps + ' ';
+  document.getElementById('statProgress').textContent = Math.round(played / 7 * 100) + '% ';
+}
+
+// ============ ACTIONS ============
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Reset complet du bracket ? (Cela effacera aussi la sauvegarde locale)')) return;
+  Object.keys(state.matches).forEach(k => {
+    state.matches[k].t1 = '';
+    state.matches[k].t2 = '';
+    state.matches[k].s1 = 0;
+    state.matches[k].s2 = 0;
+  });
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  render();
+});
+
+document.getElementById('randomBtn').addEventListener('click', () => {
+  const teams = ['Sentinels', 'Vitality', 'Karmine Corp', 'Heretics',
+                 'Fnatic', 'NAVI', 'GiantX', 'BBL Esports'];
+  const qfs = ['qf1','qf2','qf3','qf4'];
+  qfs.forEach((q, i) => {
+    state.matches[q].t1 = teams[i*2];
+    state.matches[q].t2 = teams[i*2+1];
+    state.matches[q].s1 = 0;
+    state.matches[q].s2 = 0;
+  });
+  // Reset downstream
+  ['sf1','sf2','f1'].forEach(k => {
+    state.matches[k].t1 = '';
+    state.matches[k].t2 = '';
+    state.matches[k].s1 = 0;
+    state.matches[k].s2 = 0;
+  });
+  render();
+  saveState();
+});
+
+// ============ INIT ============
+window.addEventListener('resize', renderConnectors);
+render();
+</script>
+
+</body>
+</html>
